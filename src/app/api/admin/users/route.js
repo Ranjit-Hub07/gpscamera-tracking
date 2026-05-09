@@ -48,3 +48,56 @@ export async function PATCH(request) {
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
+
+// POST create user
+export async function POST(request) {
+  const session = await getServerSession(authOptions);
+
+  if (!session || session.user.role !== "admin") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const { name, email, role, department, phone, site_id } = await request.json();
+    
+    if (!name || !email) {
+      return NextResponse.json({ error: "Name and Email are required" }, { status: 400 });
+    }
+
+    const result = await query(
+      "INSERT INTO users (name, email, role, department, phone, site_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *",
+      [name, email, role || "user", department, phone, site_id]
+    );
+
+    return NextResponse.json(result.rows[0]);
+  } catch (error) {
+    console.error("Error creating user:", error);
+    // Check for unique constraint violation
+    if (error.code === '23505') {
+      return NextResponse.json({ error: "User with this email already exists" }, { status: 409 });
+    }
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+}
+
+// DELETE user
+export async function DELETE(request) {
+  const session = await getServerSession(authOptions);
+
+  if (!session || session.user.role !== "admin") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const id = searchParams.get("id");
+
+  if (!id) return NextResponse.json({ error: "User ID is required" }, { status: 400 });
+
+  try {
+    await query("DELETE FROM users WHERE id = $1", [id]);
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("Error deleting user:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+}

@@ -274,9 +274,14 @@ export default function CameraPage() {
     ctx.save();
     ctx.fillStyle = "#fff";
     ctx.font = `800 ${Math.round(24 * S)}px Inter, sans-serif`;
-    const heading = hasGeo
-      ? `${[city, state, country].filter(Boolean).join(", ")} \uD83C\uDDEE\uD83C\uDDF3`
-      : "GPS Verified Location";
+    
+    const isWithinBoundary = location && calculateDistance(location.lat, location.lng, WORK_SITE.lat, WORK_SITE.lng) <= (user?.geofence_radius || 100);
+
+    const heading = isWithinBoundary && user?.site_name
+      ? user.site_name
+      : hasGeo
+        ? `${[city, state, country].filter(Boolean).join(", ")} \uD83C\uDDEE\uD83C\uDDF3`
+        : "GPS Verified Location";
     // Clip to max width
     let h = heading;
     while (ctx.measureText(h).width > mxW && h.length > 8) h = h.slice(0, -2);
@@ -287,13 +292,13 @@ export default function CameraPage() {
     ctx.font = `${Math.round(12 * S)}px Inter, sans-serif`;
     ctx.fillStyle = "rgba(255,255,255,0.82)";
 
-    if (hasGeo && address) {
-      const raw = address.split(",").map(s => s.trim()).filter(p =>
-        p !== city && p !== state && p !== country && p.length > 1
-      );
+    const displayAddr = (isWithinBoundary && user?.site_address) ? user.site_address : address;
+
+    if (displayAddr) {
+      const raw = displayAddr.split(",").map(s => s.trim());
       // Combine into two lines with soft wrap
       const L1 = raw.slice(0, 3).join(", ");
-      const L2 = raw.slice(3, 6).join(", ");
+      const L2 = raw.slice(3, 8).join(", ");
       const drawLine = (txt) => {
         if (!txt) return;
         let line = "", words = txt.split(" ");
@@ -608,6 +613,14 @@ export default function CameraPage() {
             <span style={{ fontSize: 14, fontWeight: 800, color: "#fff", letterSpacing: "0.02em" }}>
               Work Site Distance: <strong style={{ color: isWithinBoundary ? "var(--color-emerald)" : "var(--color-error)" }}>{boundaryDist}m</strong>
             </span>
+          </div>
+
+          {/* Current Address Display */}
+          <div style={{ marginBottom: 24, textAlign: "center", padding: "0 10px" }}>
+             <p style={{ fontSize: 11, fontWeight: 800, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 6 }}>Current Location</p>
+             <p style={{ fontSize: 13, fontWeight: 700, color: "#fff", lineHeight: 1.4, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", display: "-webkit-box", WebkitLineClamp: "2", WebkitBoxOrient: "vertical" }}>
+               {isWithinBoundary && user?.site_address ? user.site_address : (address || "Fetching detailed address...")}
+             </p>
           </div>
 
           {/* Capture controls */}

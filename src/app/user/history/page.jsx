@@ -138,8 +138,8 @@ export default function HistoryPage() {
                       <HiMapPin size={20} color="var(--color-primary)" />
                     </div>
                     <div>
-                      <p style={{ fontSize: 10, fontWeight: 800, color: "var(--color-on-surface-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Coordinates</p>
-                      <p style={{ fontSize: 13, fontWeight: 700, color: "var(--color-on-surface)" }}>{item.latitude}, {item.longitude}</p>
+                      <p style={{ fontSize: 10, fontWeight: 800, color: "var(--color-on-surface-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Operational Location</p>
+                      <p style={{ fontSize: 13, fontWeight: 700, color: "var(--color-on-surface)", lineHeight: 1.4 }}>{item.address || `${item.latitude}, ${item.longitude}`}</p>
                     </div>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 12 }}>

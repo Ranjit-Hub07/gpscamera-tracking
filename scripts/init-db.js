@@ -28,6 +28,7 @@ async function sync() {
     // Ensure 'attendance_logs' has needed columns and correct type constraint
     await pool.query(`
       ALTER TABLE attendance_logs ADD COLUMN IF NOT EXISTS site VARCHAR(255);
+      ALTER TABLE attendance_logs ADD COLUMN IF NOT EXISTS address TEXT;
       ALTER TABLE attendance_logs DROP CONSTRAINT IF EXISTS attendance_logs_type_check;
       ALTER TABLE attendance_logs ADD CONSTRAINT attendance_logs_type_check CHECK (type IN ('entry', 'exit', 'clock_in', 'clock_out'));
     `);

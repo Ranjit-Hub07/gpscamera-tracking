@@ -7,9 +7,11 @@ import {
   HiMapPin, HiClock, HiCpuChip, HiDevicePhoneMobile, HiGlobeAmericas,
   HiShare, HiHome, HiScissors, HiXMark, HiCheck, HiArrowsPointingOut, HiArrowsPointingIn
 } from "react-icons/hi2";
+import { useNotifications } from "../../hooks/useNotifications";
 
 export default function PreviewPage() {
   const router = useRouter();
+  const { sendNotification } = useNotifications();
   const [animateIn, setAnimateIn] = useState(false);
   const [saved, setSaved] = useState(false);
   const [photo, setPhoto] = useState(null);
@@ -108,11 +110,17 @@ export default function PreviewPage() {
           lng: metadata?.lng, 
           site: "Active Site", 
           device_info: "Verified Device", 
-          photo 
+          photo,
+          address: metadata?.address 
         })
       });
       if (res.ok) {
         setSaved(true);
+        // Send real notification
+        sendNotification(`Attendance Verified: ${logType === "entry" ? "Clock In" : "Clock Out"}`, {
+          body: `Successfully recorded at ${metadata?.address || "your current location"}.`,
+          tag: "attendance-verified"
+        });
       } else {
         const data = await res.json();
         alert(data.error || "Failed to save attendance log.");
@@ -124,16 +132,48 @@ export default function PreviewPage() {
   };
 
   const handleShare = async () => {
-    const text = `My attendance has been verified! 📍 ${metadata?.lat?.toFixed(4)}°N, ${metadata?.lng?.toFixed(4)}°W. #GeoTrack`;
+    if (!photo) return;
+
+    const timestamp = metadata?.timestamp ? new Date(metadata.timestamp).toLocaleString() : new Date().toLocaleString();
+    const text = `GeoTrack Verified Attendance\n📍 Location: ${metadata?.lat?.toFixed(4)}°N, ${metadata?.lng?.toFixed(4)}°W\n⏰ Time: ${timestamp}\n🏠 Address: ${metadata?.address || "N/A"}\n#GeoTrack #VerifiedAttendance`;
+
     try {
-      if (navigator.share) await navigator.share({ title: "GeoTrack Verified", text, url: window.location.href });
-      else window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
-    } catch {}
+      // Create a blob from the Data URL
+      const response = await fetch(photo);
+      const blob = await response.blob();
+      const file = new File([blob], "attendance_proof.jpg", { type: "image/jpeg" });
+
+      if (navigator.share) {
+        // Check if browser supports sharing files
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: "GeoTrack Verified Proof",
+            text: text,
+            files: [file]
+          });
+        } else {
+          // Fallback to text sharing if files are not supported
+          await navigator.share({
+            title: "GeoTrack Verified Proof",
+            text: text,
+            url: window.location.href
+          });
+        }
+      } else {
+        // Fallback for browsers that don't support Web Share API
+        const waText = encodeURIComponent(text);
+        window.open(`https://wa.me/?text=${waText}`, "_blank");
+      }
+    } catch (err) {
+      console.error("Share failed:", err);
+      // Optional: show a small toast or non-intrusive error if share is cancelled or fails
+    }
   };
 
   const gpsData = [
     { label: "Latitude",      value: `${metadata?.lat?.toFixed(4) || "0.0000"}°`, icon: HiMapPin,          color: "var(--color-primary)" },
     { label: "Longitude",     value: `${metadata?.lng?.toFixed(4) || "0.0000"}°`, icon: HiGlobeAmericas,   color: "var(--color-cyan)" },
+    { label: "Address",       value: metadata?.address || "Detecting...",         icon: HiMapPin,          color: "var(--color-rose)" },
     { label: "Timestamp",     value: metadata?.timestamp ? new Date(metadata.timestamp).toLocaleString() : "Real-time", icon: HiClock, color: "var(--color-violet)" },
     { label: "Accuracy",      value: "High Precision",                             icon: HiCpuChip,         color: "var(--color-emerald)" },
     { label: "Boundary Dist", value: `${metadata?.distance || 0}m`,               icon: HiDevicePhoneMobile, color: "var(--color-on-surface-subtle)" },

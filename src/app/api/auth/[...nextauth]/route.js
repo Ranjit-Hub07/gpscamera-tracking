@@ -75,7 +75,9 @@ export const authOptions = {
                   COALESCE(s.latitude, u.work_site_lat) as work_site_lat, 
                   COALESCE(s.longitude, u.work_site_lng) as work_site_lng,
                   COALESCE(s.radius_meters, 100) as geofence_radius,
-                  u.site_id
+                  u.site_id,
+                  s.name as site_name,
+                  s.address as site_address
            FROM users u 
            LEFT JOIN sites s ON u.site_id = s.id 
            WHERE LOWER(u.email) = LOWER($1)`, 
@@ -93,6 +95,8 @@ export const authOptions = {
           session.user.work_site_lng = u.work_site_lng;
           session.user.geofence_radius = u.geofence_radius;
           session.user.site_id = u.site_id;
+          session.user.site_name = u.site_name;
+          session.user.site_address = u.site_address;
         }
       } catch (error) {
         console.error("[AUTH] Session callback error:", error);

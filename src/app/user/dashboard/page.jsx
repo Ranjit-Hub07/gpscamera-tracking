@@ -14,16 +14,16 @@ import {
   HiCog8Tooth
 } from "react-icons/hi2";
 import { useAuth } from "../../context/AuthContext";
+import { useNotifications } from "../../hooks/useNotifications";
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { requestPermission } = useNotifications();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [animateIn, setAnimateIn] = useState(false);
   const [location, setLocation] = useState(null);
   const [address, setAddress] = useState("Locating...");
   const [distance, setDistance] = useState(0);
-
-  // Mock HQ coordinates
 
   const calculateDistance = (lat1, lon1, lat2, lon2) => {
     const R = 6371e3; // metres
@@ -40,6 +40,9 @@ export default function DashboardPage() {
   };
 
   useEffect(() => {
+    // Request notification permission on load
+    requestPermission();
+
     const timer = setTimeout(() => setAnimateIn(true), 100);
     const interval = setInterval(() => setCurrentTime(new Date()), 1000);
     
@@ -54,9 +57,9 @@ export default function DashboardPage() {
       try {
         const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`);
         const data = await res.json();
-        setAddress(data.address.road || data.address.suburb || data.address.city || "Unknown Area");
+        setAddress(data.display_name || data.address.road || data.address.suburb || data.address.city || "Unknown Area");
       } catch {
-        setAddress("Main District");
+        setAddress("Operational Area");
       }
     };
 
@@ -80,7 +83,7 @@ export default function DashboardPage() {
       clearTimeout(timer);
       clearInterval(interval);
     };
-  }, [user]);
+  }, [user, requestPermission]);
 
   const dayNames = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
   const monthNames = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
@@ -93,7 +96,6 @@ export default function DashboardPage() {
   const [currentStatus, setCurrentStatus] = useState("out"); // 'in' or 'out'
   const [unreadCount, setUnreadCount] = useState(0);
 
-
   useEffect(() => {
     const fetchLogs = async () => {
       try {
@@ -101,7 +103,6 @@ export default function DashboardPage() {
         const data = await res.json();
         if (Array.isArray(data)) {
           setUserLogs(data);
-          // Determine status from last log
           if (data.length > 0) {
             setCurrentStatus(data[0].type === "entry" ? "in" : "out");
           }
@@ -196,7 +197,9 @@ export default function DashboardPage() {
             Hi, {user?.name?.split(' ')[0] || "Agent"} <span className="inline-block animate-bounce">👋</span>
           </h1>
           <p style={{ fontSize: 14, color: "var(--color-on-surface-subtle)", fontWeight: 500, marginTop: 4 }}>
-            Current sector: <span style={{ color: "var(--color-primary)", fontWeight: 700 }}>{address}</span>
+            Current sector: <span style={{ color: "var(--color-primary)", fontWeight: 700 }}>
+              {(distance <= (user?.geofence_radius || 100) && user?.site_address) ? user.site_address : address}
+            </span>
           </p>
         </div>
         <div style={{ 

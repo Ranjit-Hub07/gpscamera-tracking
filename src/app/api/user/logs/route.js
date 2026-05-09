@@ -33,17 +33,17 @@ export async function POST(req) {
   }
 
   try {
-    const { type, lat, lng, site, device_info, photo } = await req.json();
+    const { type, lat, lng, site, device_info, photo, address } = await req.json();
 
     if (lat === null || lat === undefined || lng === null || lng === undefined) {
       return NextResponse.json({ error: "GPS coordinates are required" }, { status: 400 });
     }
     
     const result = await query(`
-      INSERT INTO attendance_logs (user_id, type, latitude, longitude, site, device_info, verification_image_url)
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
+      INSERT INTO attendance_logs (user_id, type, latitude, longitude, site, device_info, verification_image_url, address)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
       RETURNING *
-    `, [session.user.id, type || 'entry', lat, lng, site || 'Main Site', device_info || 'Mobile App', photo || '']);
+    `, [session.user.id, type || 'entry', lat, lng, site || 'Main Site', device_info || 'Mobile App', photo || '', address || '']);
     
     return NextResponse.json(result.rows[0]);
   } catch (error) {
